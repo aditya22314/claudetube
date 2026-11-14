@@ -39,7 +39,7 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = [
-    "mcp>=1.2.0",
+    "mcp>=1.2.0,<2",
 ]
 ocr = [
     "easyocr>=1.7.0",
