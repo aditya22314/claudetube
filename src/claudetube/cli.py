@@ -154,6 +154,17 @@ def _cmd_extract_entities(args):
     print(json.dumps(result, indent=2))
 
 
+def _add_process_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add the arguments for the default process-video mode."""
+    parser.add_argument("url", nargs="?", help="YouTube video URL")
+    parser.add_argument("--frames", action="store_true", help="Extract frames")
+    parser.add_argument("--model", default="tiny", help="Whisper model (default: tiny)")
+    parser.add_argument(
+        "--interval", type=int, default=30, help="Frame interval in seconds"
+    )
+    parser.add_argument("-o", "--output", type=Path, help="Output directory")
+
+
 def main():
     logging.basicConfig(
         level=logging.INFO,
@@ -219,15 +230,22 @@ Examples:
     ee_parser.add_argument("-o", "--output", type=Path, help="Output directory")
 
     # Default process-video arguments (when no subcommand)
-    parser.add_argument("url", nargs="?", help="YouTube video URL")
-    parser.add_argument("--frames", action="store_true", help="Extract frames")
-    parser.add_argument("--model", default="tiny", help="Whisper model (default: tiny)")
-    parser.add_argument(
-        "--interval", type=int, default=30, help="Frame interval in seconds"
-    )
-    parser.add_argument("-o", "--output", type=Path, help="Output directory")
+    _add_process_arguments(parser)
 
-    args = parser.parse_args()
+    # argparse reads the first positional as a subcommand, so a bare URL is
+    # rejected as an invalid choice. Without a subcommand, parse the
+    # process-video arguments on their own.
+    argv = sys.argv[1:]
+    wants_help = "-h" in argv or "--help" in argv
+    if argv and not wants_help and not any(a in subparsers.choices for a in argv):
+        process_parser = argparse.ArgumentParser(
+            prog=parser.prog, description=parser.description
+        )
+        _add_process_arguments(process_parser)
+        args = process_parser.parse_args(argv)
+        args.command = None
+    else:
+        args = parser.parse_args(argv)
 
     if args.command == "validate-config":
         _cmd_validate_config(args)

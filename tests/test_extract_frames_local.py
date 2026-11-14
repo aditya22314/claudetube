@@ -396,3 +396,47 @@ class TestExtractHqFramesLocal:
 
         call_kwargs = mock_ffmpeg.extract_frames_range.call_args.kwargs
         assert call_kwargs["width"] == 1280
+
+
+class TestLocalRoutingFromUrlExtractors:
+    """extract_frames/extract_hq_frames must delegate for local-file videos."""
+
+    @staticmethod
+    def _cache_local_video(tmp_path):
+        cache = CacheManager(tmp_path)
+        state = VideoState(video_id="local_vid", source_type="local")
+        cache.save_state("local_vid", state)
+
+    def test_extract_frames_routes_local_videos(self, tmp_path):
+        """A local video goes to extract_frames_local, not the downloader."""
+        self._cache_local_video(tmp_path)
+        expected = [tmp_path / "frame.jpg"]
+
+        with (
+            patch.object(
+                _ef_module, "extract_frames_local", return_value=expected
+            ) as local,
+            patch.object(_ef_module, "download_video_segment") as download,
+        ):
+            result = _ef_module.extract_frames(
+                "local_vid", start_time=2, duration=3, output_base=tmp_path
+            )
+
+        assert result == expected
+        local.assert_called_once()
+        download.assert_not_called()
+
+    def test_extract_hq_frames_routes_local_videos(self, tmp_path):
+        """A local video goes to extract_hq_frames_local."""
+        self._cache_local_video(tmp_path)
+        expected = [tmp_path / "hq.jpg"]
+
+        with patch.object(
+            _ef_module, "extract_hq_frames_local", return_value=expected
+        ) as local:
+            result = _ef_module.extract_hq_frames(
+                "local_vid", start_time=2, duration=3, output_base=tmp_path
+            )
+
+        assert result == expected
+        local.assert_called_once()

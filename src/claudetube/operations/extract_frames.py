@@ -29,6 +29,12 @@ QUALITY_WIDTHS: dict[str, int] = {
 }
 
 
+def _is_local_video(cache: CacheManager, video_id: str) -> bool:
+    """Return True if the cached video came from a local file."""
+    state = cache.get_state(video_id)
+    return bool(state and state.source_type == "local")
+
+
 def extract_frames(
     video_id_or_url: str,
     start_time: float,
@@ -72,6 +78,17 @@ def extract_frames(
 
     cache = CacheManager(output_base or get_cache_dir())
     video_id = extract_video_id(video_id_or_url)
+
+    # Local files have no URL to download from; read the cached source instead.
+    if _is_local_video(cache, video_id):
+        if width:
+            return extract_hq_frames_local(
+                video_id, start_time, duration, interval, width, output_base
+            )
+        return extract_frames_local(
+            video_id, start_time, duration, interval, quality, output_base
+        )
+
     cache_dir = cache.get_cache_dir(video_id)
     drill_dir = cache_dir / f"drill_{quality}"
     drill_dir.mkdir(parents=True, exist_ok=True)
@@ -218,6 +235,13 @@ def extract_hq_frames(
 
     cache = CacheManager(output_base or get_cache_dir())
     video_id = extract_video_id(video_id_or_url)
+
+    # Local files have no URL to download from; read the cached source instead.
+    if _is_local_video(cache, video_id):
+        return extract_hq_frames_local(
+            video_id, start_time, duration, interval, width, output_base
+        )
+
     cache_dir = cache.get_cache_dir(video_id)
     hq_dir = cache_dir / "hq"
     hq_dir.mkdir(parents=True, exist_ok=True)

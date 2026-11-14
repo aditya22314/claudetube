@@ -98,6 +98,9 @@ claudetube-mcp = "claudetube.mcp_server:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+claudetube = ["db/migrations/*.sql", "py.typed"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
